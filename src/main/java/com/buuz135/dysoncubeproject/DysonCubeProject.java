@@ -232,12 +232,15 @@ public class DysonCubeProject extends ModuleController {
     @Override
     public void addDataProvider(GatherDataEvent event) {
         super.addDataProvider(event);
-        event.addProvider(new DCPBlockstateProvider(event.getGenerator(), MODID, event.getExistingFileHelper()));
-        event.addProvider(new DCPLangItemProvider(event.getGenerator(), MODID, "en_us"));
-        event.addProvider(new DCPRecipesProvider(event.getGenerator(), () -> new ArrayList<>(), event.getLookupProvider()));
-        event.addProvider(new DCPLootTableDataProvider(event.getGenerator(), () -> List.of(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock(),
-                DCPContent.Blocks.RAY_RECEIVER_CONTROLLER.getBlock()), event.getLookupProvider()));
-        event.addProvider(new DCPBlockTagsProvider(event.getGenerator().getPackOutput(), event.getLookupProvider(), MODID, event.getExistingFileHelper()));
-        event.addProvider(new DCPAdvancementProvider(event.getGenerator().getPackOutput(), event.getLookupProvider(), event.getExistingFileHelper()));
+        if (event instanceof GatherDataEvent.Client) {
+            event.addProvider(new DCPBlockstateProvider(event.getGenerator().getPackOutput(), MODID));
+            event.addProvider(new DCPLangItemProvider(event.getGenerator(), MODID, "en_us"));
+        } else if (event instanceof GatherDataEvent.Server) {
+            event.addProvider(new DCPRecipesProvider(event.getGenerator(), () -> new ArrayList<>(), event.getLookupProvider()));
+            event.addProvider(new DCPLootTableDataProvider(event.getGenerator(), () -> List.of(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock(),
+                    DCPContent.Blocks.RAY_RECEIVER_CONTROLLER.getBlock()), event.getLookupProvider()));
+            event.addProvider(new DCPBlockTagsProvider(event.getGenerator().getPackOutput(), event.getLookupProvider(), MODID));
+            event.addProvider(new DCPAdvancementProvider(event.getGenerator().getPackOutput(), event.getLookupProvider()));
+        }
     }
 }
