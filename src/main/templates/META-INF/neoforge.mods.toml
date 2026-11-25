@@ -77,3 +77,10 @@ side = "BOTH"
 # stop your mod loading on the server for example.
 #[features."${mod_id}"]
 #openGLVersion="[3.2,)"
+
+[[dependencies."${mod_id}"]]
+modId = "titanium"
+type = "required"
+versionRange = "${titanium_version_range}"
+ordering = "AFTER"
+side = "BOTH"

@@ -23,16 +23,12 @@ base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
 
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
 
     validateAccessTransformers = true
 
@@ -102,11 +98,12 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 
 dependencies {
-    compileOnly "mezz.jei:jei-1.21.1-common-api:$jei_version"
-    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:$jei_version"
-    runtimeOnly "mezz.jei:jei-1.21.1-neoforge:$jei_version"
-    implementation project.dependencies.create('com.hrznstudio:titanium:1.21-4.0.40')
-    runtimeOnly "curse.maven:ender-io-64578:7036575"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:$jei_version"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:$jei_version"
+    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:$jei_version"
+    implementation "com.hrznstudio:titanium:${titanium_version}"
+    // 1.21.1 EnderIO dev-runtime jar; no 26.1.2 equivalent wired up yet
+    //runtimeOnly "curse.maven:ender-io-64578:7036575"
     //runtimeOnly "curse.maven:irisshaders-455508:6661598"
     //runtimeOnly "curse.maven:sodium-394468:6382651"
 }
@@ -124,7 +121,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
                              mod_license            : mod_license,
                              mod_version            : mod_version,
                              mod_authors            : mod_authors,
-                             mod_description        : mod_description]
+                             mod_description        : mod_description,
+                             titanium_version_range : titanium_version_range]
     inputs.properties replaceProperties
     expand replaceProperties
     from "src/main/templates"
@@ -157,4 +155,9 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '10000'])
 }
