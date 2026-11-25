@@ -1,5 +1,6 @@
 package com.buuz135.dysoncubeproject.block.tile;
 
+import com.buuz135.dysoncubeproject.block.DefaultMultiblockControllerBlock;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.block.BasicTileBlock;
 import com.hrznstudio.titanium.block.tile.BasicTile;
@@ -11,7 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -36,6 +37,14 @@ public class MultiblockStructureBlockEntity extends BasicTile<MultiblockStructur
         return controllerPos;
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (controllerPos != null && this.level != null && this.level.getBlockState(controllerPos).getBlock() instanceof DefaultMultiblockControllerBlock<?>) {
+            this.level.destroyBlock(controllerPos, true);
+        }
+    }
+
     @OnlyIn(Dist.CLIENT)
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, MultiblockStructureBlockEntity blockEntity) {
@@ -51,7 +60,7 @@ public class MultiblockStructureBlockEntity extends BasicTile<MultiblockStructur
     }
 
     @Override
-    public ItemInteractionResult onActivated(Player player, InteractionHand hand, Direction facing, double hitX, double hitY, double hitZ) {
+    public InteractionResult onActivated(Player player, InteractionHand hand, Direction facing, double hitX, double hitY, double hitZ) {
         if (controllerPos != null && this.level.getBlockEntity(controllerPos) instanceof BasicTile<?> controller) {
             return controller.onActivated(player, hand, facing, hitX, hitY, hitZ);
         }
