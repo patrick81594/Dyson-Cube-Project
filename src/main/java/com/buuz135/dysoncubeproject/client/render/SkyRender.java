@@ -49,6 +49,9 @@ public class SkyRender {
         // Build a square in local XY plane; shader expects half-extent ~30 (it divides by 60.0 for UV)
         float s = 30.0f;
         float r = 0.5f, g = 0.9f, b = 0.9f, a = 0.7f;
+        // Under a shader pack only the flat vertex colour survives (our GLSL normally brightens it a lot), and the pack's
+        // sky blending washed the 0.7 alpha out ("mostly transparent" in game) -> full alpha on the Iris path only.
+        if (shaderPack) a = 1.0f;
         a *= skyState.rainBrightness; // 1 - rain level
 
         // With a shader pack the pack's textured sky program draws this (flat colour, sampling a white texture), otherwise our GLSL
