@@ -39,13 +39,14 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -106,9 +107,9 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
     private boolean canIncrease() {
         if (this.cooldown > 0) return false;
         if (this.input.getStackInSlot(0).isEmpty()) return false;
-        if (this.getLevel().isRaining() || this.getLevel().isNight() || !this.getLevel().canSeeSky(this.getBlockPos().above()))
+        if (this.getLevel().isRaining() || this.getLevel().isDarkOutside() || !this.getLevel().canSeeSky(this.getBlockPos().above()))
             return false;
-        var time = level.getTimeOfDay(1f) * 360f;
+        var time = level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, this.getBlockPos());
         if (time <= 10 || time >= 360 - 10) {
             return false;
         }
@@ -177,7 +178,7 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
 
         if (this.cooldown > 0) this.cooldown--;
 
-        this.targetPitch = level.getTimeOfDay(1f) * 360f;
+        this.targetPitch = level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, pos);
         //this.targetPitch = 300;
         if (this.targetPitch <= 10) {
             this.targetPitch = 10;
@@ -228,14 +229,25 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
     }
 
     @Override
-    public ItemInteractionResult onActivated(Player player, InteractionHand hand, Direction facing, double hitX, double hitY, double hitZ) {
+    public InteractionResult onActivated(Player player, InteractionHand hand, Direction facing, double hitX, double hitY, double hitZ) {
         openGui(player);
-        return ItemInteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     public void openGui(Player player) {
         if (player instanceof ServerPlayer sp) {
             sp.openMenu(this, (buffer) -> LocatorFactory.writePacketBuffer(buffer, new TileEntityLocatorInstance(this.worldPosition)));
+        }
+    }
+
+    // TODO(port): BasicBlock#getDynamicDrops runs after the block entity is removed in 26.1, so the input items are dropped here instead.
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (this.level != null && this.input != null) {
+            for (int i = 0; i < this.input.getSlots(); ++i) {
+                net.minecraft.world.Containers.dropItemStack(this.level, pos.getX(), pos.getY(), pos.getZ(), this.input.getStackInSlot(i));
+            }
         }
     }
 
@@ -249,8 +261,8 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
 
     @OnlyIn(Dist.CLIENT)
     @Override
-    public @NotNull List<IFactory<? extends IScreenAddon>> getScreenAddons() {
-        List<IFactory<? extends IScreenAddon>> list = new ArrayList<>();
+    public @NotNull List<IFactory<?>> getScreenAddons() {
+        List<IFactory<?>> list = new ArrayList<>();
         list.addAll(this.input.getScreenAddons());
         list.add(() -> new DysonProgressGuiAddon(this.dysonSphereId, 62, 24));
         list.add(() -> new SubscribeDysonGuiAddon(this.dysonSphereId, 9, 24 + 60));

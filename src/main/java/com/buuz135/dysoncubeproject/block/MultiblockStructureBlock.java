@@ -91,16 +91,7 @@ public class MultiblockStructureBlock extends BasicTileBlock<MultiblockStructure
         return result;
     }
 
-    @Override
-    public void onRemove(BlockState state, Level worldIn, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (worldIn.getBlockEntity(pos) instanceof MultiblockStructureBlockEntity blockEntity) {
-            var controllerPos = blockEntity.getControllerPos();
-            if (controllerPos != null && worldIn.getBlockState(controllerPos).getBlock() instanceof DefaultMultiblockControllerBlock<?>) {
-                worldIn.destroyBlock(controllerPos, true);
-            }
-        }
-        super.onRemove(state, worldIn, pos, newState, isMoving);
-    }
+    // TODO(port): onRemove logic moved to MultiblockStructureBlockEntity#preRemoveSideEffects (block entity is already gone in affectNeighborsAfterRemoval).
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -127,7 +118,7 @@ public class MultiblockStructureBlock extends BasicTileBlock<MultiblockStructure
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
         if (level.getBlockEntity(pos) instanceof MultiblockStructureBlockEntity be) {
             BlockPos controllerPos = be.getControllerPos();
             if (controllerPos != null) {

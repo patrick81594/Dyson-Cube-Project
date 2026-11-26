@@ -20,7 +20,12 @@ public class DysonSphereSyncMessage extends Message {
     }
 
     @Override
-    protected void handleMessage(IPayloadContext context) {
+    protected void handleServerMessage(IPayloadContext context) {
+
+    }
+
+    @Override
+    public void handleClientMessage(IPayloadContext context) {
         context.enqueueWork(() -> {
             ClientDysonSphere.DYSON_SPHERE_PROGRESS = DysonSphereProgressSavedData.load(Minecraft.getInstance().level.registryAccess(), tag);
         });

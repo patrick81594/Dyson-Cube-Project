@@ -21,7 +21,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.*;
@@ -57,7 +57,7 @@ public class DysonCubeProject extends ModuleController {
         if (dist == Dist.CLIENT) ClientSetup.init();
 
         EventManager.forge(LevelTickEvent.Pre.class).process(post -> {
-            if (post.getLevel() instanceof ServerLevel serverLevel && serverLevel.dimensionTypeRegistration().getRegisteredName().equals(BuiltinDimensionTypes.OVERWORLD.location().toString())) {
+            if (post.getLevel() instanceof ServerLevel serverLevel && serverLevel.dimensionTypeRegistration().getRegisteredName().equals(BuiltinDimensionTypes.OVERWORLD.identifier().toString())) {
                 var data = DysonSphereProgressSavedData.get(serverLevel);
                 if (post.getLevel().getGameTime() % 4 == 0) {
                     var packet = new DysonSphereSyncMessage(data.save(new CompoundTag(), serverLevel.getServer().registryAccess()));
@@ -73,25 +73,25 @@ public class DysonCubeProject extends ModuleController {
             }
         }).subscribe();
         EventManager.mod(RegisterCapabilitiesEvent.class).process(event -> {
-            event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
+            event.registerBlock(Capabilities.Item.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
                 if (level instanceof ServerLevel serverLevel && blockEntity instanceof EMRailEjectorBlockEntity emRailEjectorBlockEntity && direction == Direction.DOWN) {
                     return emRailEjectorBlockEntity.getInput();
                 }
                 return null;
             }, DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock());
-            event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
+            event.registerBlock(Capabilities.Energy.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
                 if (level instanceof ServerLevel serverLevel && blockEntity instanceof EMRailEjectorBlockEntity emRailEjectorBlockEntity && direction == Direction.DOWN) {
                     return emRailEjectorBlockEntity.getPower();
                 }
                 return null;
             }, DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock());
-            event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
+            event.registerBlock(Capabilities.Energy.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
                 if (level instanceof ServerLevel serverLevel && level.getBlockEntity(blockPos.below()) instanceof EMRailEjectorBlockEntity emRailEjectorBlockEntity) {
                     return emRailEjectorBlockEntity.getPower();
                 }
                 return null;
             }, DCPContent.Blocks.MULTIBLOCK_STRUCTURE.getBlock());
-            event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
+            event.registerBlock(Capabilities.Energy.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
                 if (level instanceof ServerLevel serverLevel && blockEntity instanceof RayReceiverBlockEntity rayReceiverBlockEntity && direction == Direction.DOWN) {
                     return rayReceiverBlockEntity.getEnergyStorageComponent();
                 }
@@ -109,7 +109,7 @@ public class DysonCubeProject extends ModuleController {
                 return SharedSuggestionProvider.suggest(java.util.List.of(), builder);
             };
             dispatcher.register(Commands.literal("dysoncubeproject")
-                    .requires(source -> source.hasPermission(4))
+                    .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
                     .then(Commands.literal("set")
                             .then(Commands.literal("beams")
                                     .then(Commands.argument("sphereId", StringArgumentType.string()).suggests(sphereIdSuggestions)
@@ -200,7 +200,7 @@ public class DysonCubeProject extends ModuleController {
         for (String player : data.getSubscribedPlayers().keySet()) {
             ServerPlayer serverPlayer = null;
             for (ServerPlayer player1 : server.getServer().getPlayerList().getPlayers()) {
-                if (player1.getGameProfile().getId().toString().equals(player)) {
+                if (player1.getGameProfile().id().toString().equals(player)) {
                     serverPlayer = player1;
                     break;
                 }
@@ -215,7 +215,7 @@ public class DysonCubeProject extends ModuleController {
             var amounts = new int[]{5, 15, 25, 50, 75, 100};
             for (int amount : amounts) {
                 if (progress >= amount) {
-                    var advancement = server.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(MODID, "main/em_railejector_controller/" + amount));
+                    var advancement = server.getServer().getAdvancements().get(Identifier.fromNamespaceAndPath(MODID, "main/em_railejector_controller/" + amount));
                     if (advancement != null) {
                         var progressData = serverPlayer.getAdvancements().getOrStartProgress(advancement);
                         if (!progressData.isDone()) {

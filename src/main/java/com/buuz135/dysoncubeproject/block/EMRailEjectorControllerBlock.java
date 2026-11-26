@@ -86,9 +86,9 @@ public class EMRailEjectorControllerBlock extends DefaultMultiblockControllerBlo
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        super.onRemove(state, level, pos, newState, isMoving);
-        if (level instanceof ServerLevel) {
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+        super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
+        if (level != null) {
             var lowerCorner = pos.offset(-1, 0, -1);
             for (int x = 0; x < 3; x++) {
                 for (int z = 0; z < 3; z++) {
