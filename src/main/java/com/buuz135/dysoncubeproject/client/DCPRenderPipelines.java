@@ -1,0 +1,55 @@
+package com.buuz135.dysoncubeproject.client;
+
+import com.buuz135.dysoncubeproject.DysonCubeProject;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+
+import java.util.List;
+
+/**
+ * Render pipelines for the mod's custom shaders (replaces the 1.21.1 ShaderInstance + shader json setup).
+ * <p>
+ * Custom per-draw uniforms are not possible through RenderType draws (only the built-in UBOs are bound), so:
+ * time and camera position come from the vanilla {@code Globals} UBO, and per-instance parameters
+ * (valid flag, hex size, intensity, ...) are passed per vertex in {@code UV0}.
+ */
+public class DCPRenderPipelines {
+
+    // Old shader json blend was src_alpha / one_minus_src_alpha; old RenderType: LEQUAL depth test, no depth write, no cull
+    public static final RenderPipeline HOLOGRAM = translucent("hologram", "hologram", BlendFunction.TRANSLUCENT, true);
+    public static final RenderPipeline HOLO_HEX = translucent("holo_hex", "holo_hex", BlendFunction.TRANSLUCENT, true);
+    // Sky variant: no depth state, like the vanilla celestial pipelines
+    public static final RenderPipeline HOLO_HEX_SKY = translucent("holo_hex_sky", "holo_hex", BlendFunction.TRANSLUCENT, false);
+    // Old shader json blend was src_alpha / one (additive) == BlendFunction.LIGHTNING
+    public static final RenderPipeline RAIL_BEAM = translucent("rail_beam", "rail_beam", BlendFunction.LIGHTNING, true);
+    public static final RenderPipeline RAIL_ELECTRIC = translucent("rail_electric", "rail_electric", BlendFunction.LIGHTNING, true);
+
+    public static final List<RenderPipeline> ALL = List.of(HOLOGRAM, HOLO_HEX, HOLO_HEX_SKY, RAIL_BEAM, RAIL_ELECTRIC);
+
+    private static RenderPipeline translucent(String name, String shader, BlendFunction blend, boolean depthTest) {
+        var shaderId = Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, "core/" + shader);
+        var builder = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
+                .withLocation(Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, "pipeline/" + name))
+                .withVertexShader(shaderId)
+                .withFragmentShader(shaderId)
+                .withColorTargetState(new ColorTargetState(blend))
+                .withCull(false)
+                .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS);
+        if (depthTest) {
+            builder.withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false));
+        }
+        return builder.build();
+    }
+
+    public static void register(RegisterRenderPipelinesEvent event) {
+        ALL.forEach(event::registerPipeline);
+    }
+}

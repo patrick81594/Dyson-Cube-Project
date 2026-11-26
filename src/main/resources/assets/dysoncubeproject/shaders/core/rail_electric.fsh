@@ -1,4 +1,6 @@
-#version 150
+#version 330
+
+#moj_import <minecraft:globals.glsl>
 
 in vec4 vColor;
 in float vGlow;
@@ -6,11 +8,9 @@ in float vSpark;
 in float vPhase;
 in float vAlong;
 in float vSeed;
+in float vIntensity;
 
 out vec4 fragColor;
-
-uniform float uTime;
-uniform float uIntensity;
 
 // small noise
 float hash(float n){ return fract(sin(n)*43758.5453); }
@@ -25,6 +25,8 @@ float noise(vec2 x){
 }
 
 void main(){
+    float uTime = GameTime * 1200.0;// seconds (Globals.GameTime is the day fraction)
+    float uIntensity = vIntensity;
     float t = uTime;
 
     // Subtle electric flicker + crackle

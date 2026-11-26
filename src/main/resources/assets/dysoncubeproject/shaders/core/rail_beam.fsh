@@ -1,13 +1,13 @@
-#version 150
+#version 330
+
+#moj_import <minecraft:globals.glsl>
 
 in vec4 vColor;
 in float vX;
 in vec2 vRC;
+in float vIntensity;
 
 out vec4 fragColor;
-
-uniform float uTime;
-uniform float uIntensity;
 
 float hash(float n){ return fract(sin(n)*43758.5453); }
 float noise(vec2 x){
@@ -21,6 +21,8 @@ float noise(vec2 x){
 }
 
 void main(){
+    float uTime = GameTime * 1200.0;// seconds (Globals.GameTime is the day fraction)
+    float uIntensity = vIntensity;
     float t = uTime;
 
     // radial distance from beam axis (y,z plane)

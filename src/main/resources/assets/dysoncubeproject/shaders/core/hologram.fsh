@@ -1,13 +1,12 @@
-#version 150
+#version 330
+
+#moj_import <minecraft:globals.glsl>
 
 in vec4 vColor;
-in vec3 vWorldPos;// actually view-space position passed from CPU; we will offset by camera to get true world-space
+in vec3 vWorldPos;// camera-relative position passed from CPU; we will offset by camera to get true world-space
+in vec2 vParams;// x = valid flag
 
 out vec4 fragColor;
-
-uniform float uTime;
-uniform float uValid;// 1.0 = valid placement, 0.0 = invalid
-uniform vec3 uCamPos;// camera world position
 
 // Simple hash/noise helpers
 float hash(float n) { return fract(sin(n) * 43758.5453); }
@@ -22,6 +21,10 @@ float noise(vec2 x){
 }
 
 void main() {
+    float uTime = GameTime * 1200.0;// seconds (Globals.GameTime is the day fraction)
+    float uValid = vParams.x;// 1.0 = valid placement, 0.0 = invalid
+    vec3 uCamPos = vec3(CameraBlockPos) - CameraOffset;// camera world position
+
     // Recover true world-space position using camera offset (CPU fed view-space coords)
     vec3 worldPosBase = vWorldPos + uCamPos;
 

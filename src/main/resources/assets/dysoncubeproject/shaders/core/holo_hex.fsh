@@ -1,14 +1,12 @@
-#version 150
+#version 330
+
+#moj_import <minecraft:globals.glsl>
 
 in vec4 vColor;
 in vec3 vWorldPos;// compatibility
+in vec2 vParams;// x = hex size, y = camera-offset weight (1 = world anchored, 0 = raw position)
 
 out vec4 fragColor;
-
-uniform float uTime;// seconds
-uniform float uValid;// unused here but kept for compatibility
-uniform vec3 uCamPos;
-uniform float uSize;
 
 // --- Constants from Shadertoy ---
 const float PI = 3.141592;
@@ -80,6 +78,9 @@ float beehive_dist(vec2 p) {
 }
 
 void main(){
+    float uTime = GameTime * 1200.0;// seconds (Globals.GameTime is the day fraction)
+    float uSize = vParams.x;
+    vec3 uCamPos = (vec3(CameraBlockPos) - CameraOffset) * vParams.y;
 
     // Recover true world-space position: CPU feeds camera-relative coords, add camera position
     vec3 worldPos = vWorldPos + uCamPos;
