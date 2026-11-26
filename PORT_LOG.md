@@ -152,3 +152,15 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
 - Log proof: "Found okay program match for dysoncubeproject:pipeline/...: SKY_TEXTURED_COLOR / TEXTURED_COLOR" + "Iris compat applied".
   Harmless WARN "does not use sampler Sampler0" (the sampler is only for the pack's program).
 - Under a pack the pack's program replaces our GLSL → flat tinted quads, no hex animation (phase 2 = baked mask textures).
+
+## Step 11 — Tuning from in-game tests (commits 5f6eac8, 7829670, 4097e52)
+- Arcs looked too thin → ARC_HALF_WIDTH 0.012 → 0.024 (confirmed good).
+- Sky overlay under shaders was mostly transparent (only the flat 0.7-alpha vertex colour survives the pack's program) →
+  alpha 1.0 on the Iris path only (confirmed good).
+- Receiver hex panel under shaders: alpha 0.85 became an almost opaque, flickering panel → shader path only: alpha 0.35 (sides 0.15),
+  lifted 0.005 off the dish. Flicker gone; it now looks like a matte grey-cyan panel (the pack lights it as normal geometry).
+  Patrick: keep as is.
+- Accepted known issue: with a shader pack the overlay does not sit exactly on the pack's sun (sunPathRotation placement in the
+  rotation chain could not be verified from Iris bytecode).
+- Lesson: under Iris, a mod's custom GLSL is replaced by the pack's program — tune vertex colour/alpha for that path separately,
+  and judge it with screenshots taken in bursts (F2 several times) to spot frame-to-frame flicker.
