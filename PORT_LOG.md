@@ -35,3 +35,46 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
   instead of a clear "missing dependency" screen).
 - Lesson: a mod's declared version can differ from its file name — Titanium's jar is `titanium-26.1.2-4.0.17.jar` but its mods.toml
   uses `${file.jarVersion}` = manifest `Implementation-Version` = `4.0.17`, so the range must be `[4.0.17,)`.
+- Result: dependencies resolve (`dependencies --configuration compileClasspath`), but `createMinecraftArtifacts` failed:
+  "Access transformers failed validation: missing-target" for ModelBakery$ModelBakerImpl ctor, ModelBakery#getModel,
+  RenderStateShard$LineStateShard. Lesson: ATs are validated against the new MC before any Java compiles — stale ATs are the
+  first wall. Fix: commented those 4 lines out (marked `# 26.1.2 ...`); the code using them is rewritten in the render port.
+- Then `compileJava`: 504 error lines. Biggest groups: ShaderInstance/RenderType/RenderStateShard (rendering rewrite),
+  ResourceLocation→Identifier, GuiGraphics, BakedModel, ExistingFileHelper/model generators (datagen), ItemInteractionResult,
+  Titanium API changes (IScreenAddonProvider generics, Message#handleServerMessage), NBT Optional getters.
+- Commit 82deefc. Sources for lookups extracted to `refs/neoforge-src` (MC patched, from build/moddev/artifacts) and
+  `refs/neoforge-api` (neoforge-26.1.2.126-sources.jar from the Gradle cache). Lesson: in 26.x MDG's sources jar only contains
+  Minecraft; NeoForge's own classes are a separate artifact.
+
+## Step 3 — Compile fixes, split by area (parallel worktrees)
+- `wt-common` (branch port/common): common/server code + Titanium GUI addons.
+- `wt-datagen` (branch port/datagen): data generators.
+- Rendering (client/DCP*, render/, tile/, ClientSetup): planned first (out/plan-rendering.md), ported after the merge.
+- Result: both branches merged cleanly (f2c2d63); remaining errors only in the 8 rendering files.
+- API replacements, common (d4830b1):
+  - ResourceLocation → Identifier; ResourceKey#location() → identifier(). Item.Properties needs the registry id
+    (Titanium DeferredRegistryHelper.applyItemRegistrationId).
+  - Titanium Message: handleMessage → handleServerMessage (abstract) + handleClientMessage. INBTSerializable now Titanium's
+    (com.hrznstudio.titanium.nbthandler). IScreenAddonProvider#getScreenAddons → List<IFactory<?>>.
+  - NBT getters return Optional → getIntOr/getStringOr/getCompoundOrEmpty, getAllKeys → keySet.
+  - SavedData: computeIfAbsent(Factory,id) → computeIfAbsent(SavedDataType) with a Codec (CompoundTag.CODEC.xmap bridge).
+    Save file now data/dysoncubeproject/dyson_sphere_progress.dat — no migration needed (no 1.21.1 worlds exist in this pack).
+  - ItemInteractionResult → InteractionResult. Block#onRemove → affectNeighborsAfterRemoval + BlockEntity#preRemoveSideEffects
+    (BE is already gone when the block's removal hook runs → item drops moved into preRemoveSideEffects).
+  - Capabilities.ItemHandler/EnergyStorage → Capabilities.Item/Energy (new transfer API: EnergyHandler.insert inside a
+    Transaction; commit only if something was accepted).
+  - Level time: getTimeOfDay*360 → environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, pos);
+    isDay/isNight → isBrightOutside/isDarkOutside.
+  - Commands: hasPermission(4) → Commands.hasPermission(Commands.LEVEL_OWNERS); GameProfile#getId → id() (record).
+  - GUI: GuiGraphics → GuiGraphicsExtractor, drawString → text(); colours need alpha (0xFFFFFF → 0xFFFFFFFF, else invisible).
+- API replacements, datagen (c7f265d):
+  - GatherDataEvent split into .Client (models, lang) / .Server (recipes, loot, tags, advancements); ExistingFileHelper gone.
+  - BlockStateProvider → vanilla ModelProvider (+ new items/*.json item model definitions, required in MC 26).
+  - NeoForge AdvancementProvider → vanilla AdvancementProvider + AdvancementSubProvider; package critereon → criterion.
+  - RecipeProvider → RecipeProvider.Runner returning an inner RecipeProvider with buildRecipes().
+- Lesson: split parallel agents by FILE ownership; the one shared file (DysonCubeProject.java) was edited in disjoint
+  methods, so git auto-merged it.
+
+## Step 4 — Rendering (plan: out/plan-rendering.md)
+- Decisions (Patrick, 2026-11-25): drop the dead `dyson_sun` shader; rail electric arcs become thin camera-facing quads
+  (fixes a 2-vertices-into-QUADS misalignment that would corrupt the shared BE batch); accept Globals.GameTime wrap every 20 min.
