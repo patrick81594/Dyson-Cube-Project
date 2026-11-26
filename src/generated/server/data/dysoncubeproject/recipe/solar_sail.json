@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:solar_sail"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "#c:ingots/copper",
+    "G": "#c:glass_panes/colorless",
+    "L": "#c:gems/lapis"
+  },
+  "pattern": [
+    "GCG",
+    "GCG",
+    "LCL"
+  ],
+  "result": {
+    "id": "dysoncubeproject:solar_sail"
+  }
+}
