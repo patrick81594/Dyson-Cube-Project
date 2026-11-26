@@ -66,7 +66,7 @@ public class EMRailEjectorRender implements BlockEntityRenderer<EMRailEjectorBlo
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         int light = state.lightCoords;
         poseStack.pushPose();
-        RayReceiverRender.submitModel(collector, poseStack, DCPExtraModels.EM_RAILEJECTOR_BASE, light);
+        RayReceiverRender.submitModel(collector, poseStack, DCPExtraModels.EM_RAILEJECTOR_BASE, light, state.breakProgress);
 
         poseStack.translate(0, 2.5, 0);
         poseStack.mulPose(Axis.YP.rotationDegrees(-90));
@@ -80,7 +80,7 @@ public class EMRailEjectorRender implements BlockEntityRenderer<EMRailEjectorBlo
         poseStack.rotateAround(Axis.ZP.rotationDegrees(360 - state.pitch), 0, 0.5f, 0.5f);
 
         // Render the gun
-        RayReceiverRender.submitModel(collector, poseStack, DCPExtraModels.EM_RAILEJECTOR_GUN, light);
+        RayReceiverRender.submitModel(collector, poseStack, DCPExtraModels.EM_RAILEJECTOR_GUN, light, state.breakProgress);
 
         // Futuristic charging effect: electric arcs around the muzzle just before firing
         if (state.hasLevel) {
@@ -217,7 +217,7 @@ public class EMRailEjectorRender implements BlockEntityRenderer<EMRailEjectorBlo
                 // Move forward along barrel direction (local +X)
                 poseStack.translate(distance, 0, 0);
                 // Render small cube projectile
-                RayReceiverRender.submitModel(collector, poseStack, DCPExtraModels.EM_RAILEJECTOR_PROJECTILE, light);
+                RayReceiverRender.submitModel(collector, poseStack, DCPExtraModels.EM_RAILEJECTOR_PROJECTILE, light, state.breakProgress);
 
                 // Additive glow sprite using rail beam shader
                 collector.submitCustomGeometry(poseStack, DCPRenderTypes.RAIL_BEAM, (pose, glow) -> {
