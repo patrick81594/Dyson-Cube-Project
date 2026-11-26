@@ -78,3 +78,10 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
 ## Step 4 — Rendering (plan: out/plan-rendering.md)
 - Decisions (Patrick, 2026-11-25): drop the dead `dyson_sun` shader; rail electric arcs become thin camera-facing quads
   (fixes a 2-vertices-into-QUADS misalignment that would corrupt the shared BE batch); accept Globals.GameTime wrap every 20 min.
+
+## Test bed — dedicated server 1.10.1 (Docker)
+- The real instance is pack 1.10.1 (Prism instance.cfg `ManagedPackVersionName`); the AE port's server copy was 1.9.0 (Titanium 4.0.16)
+  → installed a fresh one: FTB API `api.feed-the-beast.com/v1/modpacks/public/modpack/135` → version 1.10.1 = id 100624;
+  `serverinstall -pack 135 -version 100624 -dir ... -auto -force -no-java -accept-eula` (tools/install-server.sh).
+- Control: `tools/server.sh start [jar] | stop | status` (container dcp-server, ae-port-dev:test JDK 25, host port 25566).
+- Baseline without our mod: Done after 55 s, 47 ERROR lines, all from other mods (out/server-baseline-errors.txt).
