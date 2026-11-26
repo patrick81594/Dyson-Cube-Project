@@ -85,3 +85,28 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
   `serverinstall -pack 135 -version 100624 -dir ... -auto -force -no-java -accept-eula` (tools/install-server.sh).
 - Control: `tools/server.sh start [jar] | stop | status` (container dcp-server, ae-port-dev:test JDK 25, host port 25566).
 - Baseline without our mod: Done after 55 s, 47 ERROR lines, all from other mods (out/server-baseline-errors.txt).
+- Rendering port done by the Opus agent in 8 commits (91d3de8 … 8a1dd27), see its replacements:
+  - ShaderInstance/RegisterShadersEvent/shader json → RenderPipeline (RenderPipelines snippets) via RegisterRenderPipelinesEvent.
+  - RenderType.create(CompositeState) → RenderType.create(name, RenderSetup.builder(pipeline)...).
+  - Loose GLSL uniforms → `#version 330` + `#moj_import` uniform blocks; time = Globals.GameTime*1200; per-instance params in UV0.
+  - BlockEntityRenderer.render → createRenderState / extractRenderState / submit(SubmitNodeCollector).
+  - BakedModel baking via ModelBakerImpl → ModelEvent.RegisterStandalone + ModelManager.getStandaloneModel.
+  - RenderHighlightEvent → ExtractBlockOutlineRenderStateEvent custom renderer; RenderLevelStageEvent AFTER_SKY → .AfterSky.
+  - Fixed old bugs: unpopped pose stack (hologram), wrong endBatch (sky), mid-render endBatch (rail ejector).
+
+## Step 5 — Data generation (commit 20f0b9d)
+- `data` run → `clientData` + `serverData`. Problem 1: each run deleted the other's output ("removed stale: 26" in the HashCache
+  log line) → separate folders src/generated/client + src/generated/server.
+- Problem 2: serverData crashed "Missing tag c:gems/diamond": Titanium 4.0.17 TitaniumShapedRecipeBuilder#define(TagKey) looks tags
+  up in BuiltInRegistries.ITEM (no tags bound in datagen). Fix: small local builder on vanilla `shaped(...)`/`has(tag)` that uses
+  the provider's registry lookup. Generated JSON content unchanged, only MC 26 format (e.g. `"#c:gems/diamond"` ingredient strings,
+  `neoforge:registered` condition).
+
+## Step 6 — Dedicated server (commit below)
+- First start crashed: NoClassDefFoundError net/minecraft/client/resources/sounds/SoundInstance while Titanium reflected over
+  EMRailEjectorBlockEntity. Cause: NeoForge 26 no longer strips `@OnlyIn(Dist.CLIENT)` members (log warns "OnlyIn ... runtime
+  member-stripping behaviour ... no longer present"). The JVM verifier checks `clientTick`'s `new SimpleSoundInstance` →
+  `play(SoundInstance)` call and loads both client classes when the class links.
+- Fix: new `client/DCPClientHooks` (sound + destroy-progress forwarding); block entities call it behind `level.isClientSide()`;
+  all `@OnlyIn` removed. Lesson: client code in a common class must live in a separate class that is only called on the client.
+- Result: server Done in 50 s; ERROR lines 47 = baseline, identical messages; 34580 recipes / 1867 advancements loaded.

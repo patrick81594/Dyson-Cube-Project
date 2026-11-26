@@ -1,5 +1,7 @@
 package com.buuz135.dysoncubeproject.block.tile;
 
+import com.buuz135.dysoncubeproject.client.DCPClientHooks;
+
 import com.buuz135.dysoncubeproject.Config;
 import com.buuz135.dysoncubeproject.DCPContent;
 import com.buuz135.dysoncubeproject.client.gui.DysonProgressGuiAddon;
@@ -25,9 +27,6 @@ import com.hrznstudio.titanium.network.IButtonHandler;
 import com.hrznstudio.titanium.network.locator.LocatorFactory;
 import com.hrznstudio.titanium.network.locator.instance.TileEntityLocatorInstance;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -46,8 +45,6 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.NotNull;
@@ -110,11 +107,10 @@ public class RayReceiverBlockEntity extends BasicTile<RayReceiverBlockEntity> im
         syncObject(currentPitch);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, RayReceiverBlockEntity blockEntity) {
-        if (level instanceof ClientLevel clientLevel && (level.getGameTime() + pos.asLong()) % (17 * 20) == 0 && level.getDefaultClockTime() % 24000 < 12000 && !level.isRaining()) {
-            Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(DCPContent.Sounds.RAY.get(), SoundSource.BLOCKS, 0.5f, 1f, level.getRandom(), pos.getX(), pos.getY(), pos.getZ()));
+        if (level.isClientSide() && (level.getGameTime() + pos.asLong()) % (17 * 20) == 0 && level.getDefaultClockTime() % 24000 < 12000 && !level.isRaining()) {
+            DCPClientHooks.playBlockSound(level, pos, DCPContent.Sounds.RAY.get(), 0.5f, 1f);
         }
     }
 
@@ -130,7 +126,6 @@ public class RayReceiverBlockEntity extends BasicTile<RayReceiverBlockEntity> im
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public @NotNull List<IFactory<?>> getScreenAddons() {
         List<IFactory<?>> list = new ArrayList<>();

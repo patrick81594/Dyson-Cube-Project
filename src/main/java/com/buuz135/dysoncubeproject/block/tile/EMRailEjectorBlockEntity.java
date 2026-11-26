@@ -1,5 +1,7 @@
 package com.buuz135.dysoncubeproject.block.tile;
 
+import com.buuz135.dysoncubeproject.client.DCPClientHooks;
+
 import com.buuz135.dysoncubeproject.Config;
 import com.buuz135.dysoncubeproject.DCPAttachments;
 import com.buuz135.dysoncubeproject.DCPContent;
@@ -28,9 +30,6 @@ import com.hrznstudio.titanium.network.IButtonHandler;
 import com.hrznstudio.titanium.network.locator.LocatorFactory;
 import com.hrznstudio.titanium.network.locator.instance.TileEntityLocatorInstance;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -50,8 +49,6 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -220,11 +217,10 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, EMRailEjectorBlockEntity blockEntity) {
-        if (level instanceof ClientLevel clientLevel && progressBarComponent.getProgress() == 7) {
-            Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(DCPContent.Sounds.RAILGUN.get(), SoundSource.BLOCKS, 1, 1, level.getRandom(), pos.getX(), pos.getY(), pos.getZ()));
+        if (level.isClientSide() && progressBarComponent.getProgress() == 7) {
+            DCPClientHooks.playBlockSound(level, pos, DCPContent.Sounds.RAILGUN.get(), 1, 1);
         }
     }
 
@@ -259,7 +255,6 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
         return currentYaw;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public @NotNull List<IFactory<?>> getScreenAddons() {
         List<IFactory<?>> list = new ArrayList<>();
