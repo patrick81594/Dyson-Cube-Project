@@ -1,5 +1,6 @@
 package com.buuz135.dysoncubeproject.block.tile;
 
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import com.buuz135.dysoncubeproject.client.DCPClientHooks;
 
 import com.buuz135.dysoncubeproject.Config;
@@ -330,6 +331,9 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
 
     public void setDysonSphereId(String dysonSphereId) {
         this.dysonSphereId = dysonSphereId;
+        if (this.level != null && !this.level.isClientSide()) {
+            markForUpdate(); // the client GUI and the sky need the id
+        }
     }
 
     public InventoryComponent<EMRailEjectorBlockEntity> getInput() {
@@ -338,5 +342,13 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
 
     public EnergyStorageComponent<EMRailEjectorBlockEntity> getPower() {
         return power;
+    }
+
+    // 26.1.2 port: Titanium 4.0.17's BasicTile#getUpdatePacket writes the @Save fields at the top level of the tag, but
+    // BasicTile#loadAdditional only reads them from "TitaniumData" (and Titanium no longer overrides onDataPacket), so
+    // block updates (markForUpdate) never reached the client. Use the chunk-load update tag, which contains "TitaniumData".
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

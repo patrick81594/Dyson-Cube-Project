@@ -110,3 +110,16 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
 - Fix: new `client/DCPClientHooks` (sound + destroy-progress forwarding); block entities call it behind `level.isClientSide()`;
   all `@OnlyIn` removed. Lesson: client code in a common class must live in a separate class that is only called on the client.
 - Result: server Done in 50 s; ERROR lines 47 = baseline, identical messages; 34580 recipes / 1867 advancements loaded.
+
+## Step 7 — In-game test 1: rail ejector GUI shows "no progress" (found by Patrick)
+- Symptom: sky showed the sphere at 50% (set via command), but the EM Rail Ejector GUI showed 0% progress.
+- Cause (Titanium 4.0.17 bug, still present in Titanium's 26.1.2 branch head): BasicTile#getUpdatePacket writes the @Save fields
+  at the TOP LEVEL of the tag, while BasicTile#loadAdditional only reads them from the "TitaniumData" sub-tag, and Titanium dropped
+  its onDataPacket override, so NeoForge's default (loadWithComponents → loadAdditional) applies the packet. Effect: every
+  markForUpdate() block update is ignored on the client; only chunk loading (getUpdateTag, fixed in Titanium 7dcc27dc) works.
+  The client BE kept dysonSphereId = "" → GUI read an empty sphere.
+- Fix: our 3 block entities override getUpdatePacket() with `ClientboundBlockEntityDataPacket.create(this)` (uses getUpdateTag,
+  which includes "TitaniumData"); setDysonSphereId now calls markForUpdate() on the server.
+- Lesson: a library ported by its own authors can still have port bugs; check the save/load/sync round trip, not just compile.
+  Diagnostic: if leaving and rejoining the world "fixes" a GUI, the chunk-load path works and the live update path does not.
+- Side note: `/dysoncubeproject set|add` with a mistyped id creates an empty, unused sphere entry (computeIfAbsent) — harmless.
