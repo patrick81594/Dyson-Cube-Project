@@ -26,7 +26,7 @@ public class EMRailEjectorRender implements BlockEntityRenderer<EMRailEjectorBlo
      * Half width (blocks) of the camera-facing quads used for the electric arc segments.
      * The arcs used to be 2-vertex segments pushed into a QUADS buffer; they are now real thin quads.
      */
-    private static final float ARC_HALF_WIDTH = 0.012f;
+    private static final float ARC_HALF_WIDTH = 0.024f; // tuned in game (0.012 looked too thin)
 
     // Jitter for the charging arcs (was level.getRandom() during rendering)
     private final RandomSource random = RandomSource.create();
