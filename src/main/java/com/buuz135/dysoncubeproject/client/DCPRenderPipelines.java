@@ -57,6 +57,9 @@ public class DCPRenderPipelines {
         if (depthTest) {
             builder.withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false));
         }
+        // With Iris installed the pack's textured program replaces our GLSL and samples Sampler0 (a white texture is bound by
+        // DCPRenderTypes). Without Iris nothing changes. Our own GLSL ignores the sampler.
+        if (DCPIrisCompat.isIrisLoaded()) builder.withSampler("Sampler0");
         return builder.build();
     }
 
