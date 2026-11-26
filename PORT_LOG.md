@@ -133,3 +133,22 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
 - Fix: `input.extractItem(0, 1, false)` (transaction-based; fires onContentsChanged → markComponentDirty → client sync).
 - Lesson: when a library moves to the transfer API, every "mutate the stack you got from a slot" call silently becomes a no-op.
   grep for `getStackInSlot(...).shrink/grow/setCount` after such a port.
+- Confirmed in game (test 3): sails are consumed.
+
+## Step 9 — Crack animation (commit 273ee11) — confirmed in game
+- Symptom: mining a multiblock showed no crack. Cause: in 1.21.1 LevelRenderer wrapped the BE buffer source in a crumbling decal
+  consumer, so everything a BER drew got the crack for free (the controllers' own block models are empty). In 26.1.2 the crack is
+  passed to the BER as `state.breakProgress` (CrumblingOverlay) and `submitBlockModel` has no crumbling parameter.
+- Fix: after submitBlockModel, if breakProgress != null, submit the same quads via submitCustomGeometry with
+  `ModelBakery.DESTROY_TYPES.get(progress)` and a `SheetedDecalTextureGenerator(buffer, crumbling.cameraPose(), 1.0F)` — the
+  vanilla path from BlockFeatureRenderer#renderBreakingBlockModelSubmits.
+
+## Step 10 — Iris shader packs (commits c05b0c3, 85b6fef; plan out/plan-iris.md)
+- Cause: Iris 1.11.4 only manages a RenderPipeline if a mod calls IrisApi.assignPipeline(pipeline, IrisProgram); NeoForge's
+  RegisterRenderPipelinesEvent is invisible to Iris → our overlay and BE effects vanished under a pack.
+- Decisions (Patrick): phase 1 only (flat overlay, no baked hex texture yet); Iris via reflection (no compile dependency).
+- Fix: DCPIrisCompat (reflection, guarded by ModList.isLoaded("iris"), once, never crashes): sky overlay → SKY_TEXTURED (Iris variant
+  with Sampler0 + white texture + pack sunPathRotation), hologram/holo_hex/rail_beam/rail_electric → TEXTURED.
+- Log proof: "Found okay program match for dysoncubeproject:pipeline/...: SKY_TEXTURED_COLOR / TEXTURED_COLOR" + "Iris compat applied".
+  Harmless WARN "does not use sampler Sampler0" (the sampler is only for the pack's program).
+- Under a pack the pack's program replaces our GLSL → flat tinted quads, no hex animation (phase 2 = baked mask textures).
