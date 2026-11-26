@@ -1,6 +1,7 @@
 package com.buuz135.dysoncubeproject.client.render;
 
 import com.buuz135.dysoncubeproject.Config;
+import com.buuz135.dysoncubeproject.client.DCPIrisCompat;
 import com.buuz135.dysoncubeproject.client.DCPRenderTypes;
 import com.buuz135.dysoncubeproject.world.ClientDysonSphere;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 public class SkyRender {
@@ -35,6 +37,9 @@ public class SkyRender {
 
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-90.0F));
+        // Iris tilts the sun's arc by the pack's sunPathRotation at this point of the chain (after YP(-90), before the sun angle)
+        boolean shaderPack = DCPIrisCompat.shaderPackActive();
+        if (shaderPack) pose.mulPose(Axis.ZP.rotationDegrees(DCPIrisCompat.sunPathRotation()));
         pose.mulPose(Axis.XP.rotationDegrees(90));
         // Same angle the vanilla sun uses (was level.getTimeOfDay(partialTick) * 360 degrees)
         pose.mulPose(Axis.XP.rotation(skyState.sunAngle));
@@ -46,7 +51,9 @@ public class SkyRender {
         float r = 0.5f, g = 0.9f, b = 0.9f, a = 0.7f;
         a *= skyState.rainBrightness; // 1 - rain level
 
-        VertexConsumer vc = buffer.getBuffer(DCPRenderTypes.HOLO_HEX_SKY);
+        // With a shader pack the pack's textured sky program draws this (flat colour, sampling a white texture), otherwise our GLSL
+        RenderType renderType = shaderPack ? DCPRenderTypes.HOLO_HEX_SKY_IRIS : DCPRenderTypes.HOLO_HEX_SKY;
+        VertexConsumer vc = buffer.getBuffer(renderType);
 
         // Quad (counter-clockwise) at z=0 in local space after transformations
         emit(vc, pose, 0, s, 0.0f, r, g, b, a);
@@ -57,7 +64,7 @@ public class SkyRender {
         pose.popPose();
 
         // Flush this render type so it draws now, inside the sky pass
-        buffer.endBatch(DCPRenderTypes.HOLO_HEX_SKY);
+        buffer.endBatch(renderType);
     }
 
     private static void emit(VertexConsumer vc, PoseStack pose, float x, float y, float z, float r, float g, float b, float a) {
