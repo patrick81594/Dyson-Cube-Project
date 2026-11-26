@@ -28,6 +28,17 @@ public class DCPRenderPipelines {
     public static final RenderPipeline HOLO_HEX = translucent("holo_hex", "holo_hex", BlendFunction.TRANSLUCENT, true);
     // Sky variant: no depth state, like the vanilla celestial pipelines
     public static final RenderPipeline HOLO_HEX_SKY = translucent("holo_hex_sky", "holo_hex", BlendFunction.TRANSLUCENT, false);
+    // Only used while an Iris shader pack is active (see DCPIrisCompat): same as HOLO_HEX_SKY, plus Sampler0 so the pack's
+    // textured sky program has a texture to sample. Iris replaces our GLSL, so the sampler is unused when shaders are off.
+    public static final RenderPipeline HOLO_HEX_SKY_IRIS = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, "pipeline/holo_hex_sky_iris"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, "core/holo_hex"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, "core/holo_hex"))
+            .withSampler("Sampler0")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
+            .build();
     // Old shader json blend was src_alpha / one (additive) == BlendFunction.LIGHTNING
     public static final RenderPipeline RAIL_BEAM = translucent("rail_beam", "rail_beam", BlendFunction.LIGHTNING, true);
     public static final RenderPipeline RAIL_ELECTRIC = translucent("rail_electric", "rail_electric", BlendFunction.LIGHTNING, true);
@@ -51,5 +62,6 @@ public class DCPRenderPipelines {
 
     public static void register(RegisterRenderPipelinesEvent event) {
         ALL.forEach(event::registerPipeline);
+        if (DCPIrisCompat.isIrisLoaded()) event.registerPipeline(HOLO_HEX_SKY_IRIS);
     }
 }

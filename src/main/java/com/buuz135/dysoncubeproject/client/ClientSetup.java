@@ -11,6 +11,7 @@ import com.buuz135.dysoncubeproject.client.tile.RayReceiverRender;
 import com.hrznstudio.titanium.event.handler.EventManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
@@ -24,6 +25,7 @@ public class ClientSetup {
         EventManager.forge(ExtractBlockOutlineRenderStateEvent.class).process(HologramRender::onExtractOutline).subscribe();
         EventManager.forge(RenderLevelStageEvent.AfterSky.class).process(SkyRender::onAfterSky).subscribe();
         EventManager.mod(RegisterRenderPipelinesEvent.class).process(DCPRenderPipelines::register).subscribe();
+        EventManager.mod(FMLClientSetupEvent.class).process(event -> event.enqueueWork(DCPIrisCompat::init)).subscribe();
         EventManager.mod(ModelEvent.RegisterStandalone.class).process(DCPExtraModels::register).subscribe();
         EventManager.mod(EntityRenderersEvent.RegisterRenderers.class).process(event -> {
             event.registerBlockEntityRenderer((BlockEntityType<? extends EMRailEjectorBlockEntity>) DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.type().get(), context -> new EMRailEjectorRender());
