@@ -137,7 +137,9 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
             if (!this.input.getStackInSlot(0).isEmpty()) {
                 var solarPanels = this.input.getStackInSlot(0).getOrDefault(DCPAttachments.SOLAR_SAIL, 0);
                 var beams = this.input.getStackInSlot(0).getOrDefault(DCPAttachments.BEAM, 0);
-                this.input.getStackInSlot(0).shrink(1);
+                // 26.1.2 port: Titanium's InventoryComponent is now a NeoForge ResourceHandler and getStackInSlot returns a
+                // COPY, so shrinking it consumed nothing (infinite sails/beams). Extract through the handler instead.
+                this.input.extractItem(0, 1, false);
                 dyson.increaseBeams(beams);
                 dyson.increaseSolarPanels(solarPanels);
             } else {

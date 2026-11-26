@@ -123,3 +123,13 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
 - Lesson: a library ported by its own authors can still have port bugs; check the save/load/sync round trip, not just compile.
   Diagnostic: if leaving and rejoining the world "fixes" a GUI, the chunk-load path works and the live update path does not.
 - Side note: `/dysoncubeproject set|add` with a mistyped id creates an empty, unused sphere entry (computeIfAbsent) — harmless.
+
+## Step 8 — In-game test 2: sync fixes confirmed; rail ejector never consumed sails (found by Patrick)
+- Confirmed in game: receiver + ejector GUIs show sphere progress; ejector follows the sun (yaw/pitch reach the client through the
+  fixed update packets); multiblock parts get their hit box.
+- New bug: sphere progress rose but the sails in the ejector were never used up. Cause: Titanium 26's InventoryComponent extends
+  NeoForge's ItemStacksResourceHandler (transfer API); getStackInSlot() returns `resource.toStack(amount)` — a NEW stack every
+  call. `getStackInSlot(0).shrink(1)` (fine in 1.21.1, where it returned the live stack) only shrank a copy.
+- Fix: `input.extractItem(0, 1, false)` (transaction-based; fires onContentsChanged → markComponentDirty → client sync).
+- Lesson: when a library moves to the transfer API, every "mutate the stack you got from a slot" call silently becomes a no-op.
+  grep for `getStackInSlot(...).shrink/grow/setCount` after such a port.
