@@ -3,15 +3,15 @@ package com.buuz135.dysoncubeproject.datagen;
 import com.buuz135.dysoncubeproject.DCPContent;
 import com.buuz135.dysoncubeproject.DysonCubeProject;
 import net.minecraft.advancements.*;
-import net.minecraft.advancements.critereon.ImpossibleTrigger;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.advancements.criterion.ImpossibleTrigger;
+import net.minecraft.advancements.criterion.InventoryChangeTrigger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.advancements.AdvancementProvider;
+import net.minecraft.data.advancements.AdvancementSubProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.neoforge.common.data.AdvancementProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -19,20 +19,20 @@ import java.util.function.Consumer;
 
 public class DCPAdvancementProvider extends AdvancementProvider {
 
-    public DCPAdvancementProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, ExistingFileHelper existingFileHelper) {
-        super(output, registries, existingFileHelper, List.of(new DCPAdvancementGenerator()));
+    public DCPAdvancementProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+        super(output, registries, List.of(new DCPAdvancementGenerator()));
     }
 
 
-    public static class DCPAdvancementGenerator implements AdvancementProvider.AdvancementGenerator {
+    public static class DCPAdvancementGenerator implements AdvancementSubProvider {
 
         @Override
-        public void generate(HolderLookup.Provider provider, Consumer<AdvancementHolder> consumer, ExistingFileHelper existingFileHelper) {
+        public void generate(HolderLookup.Provider provider, Consumer<AdvancementHolder> consumer) {
             AdvancementHolder root = Advancement.Builder.advancement()
                     .display(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER,
                             advancementName("root.title"),
                             advancementName("root.description"),
-                            ResourceLocation.parse("minecraft:textures/block/iron_block.png"),
+                            Identifier.parse("minecraft:textures/block/iron_block.png"),
                             AdvancementType.TASK, false, true, false)
                     .addCriterion("railejector", InventoryChangeTrigger.TriggerInstance.hasItems(new ItemLike[]{}))
                     .save(consumer, getNameId("main/root"));

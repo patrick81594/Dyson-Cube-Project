@@ -16,19 +16,34 @@ import java.util.concurrent.CompletableFuture;
 
 import java.util.function.Supplier;
 
-public class DCPRecipesProvider extends RecipeProvider {
+public class DCPRecipesProvider extends RecipeProvider.Runner {
 
     private final Supplier<List<Block>> blocksToProcess;
-    private CompletableFuture<HolderLookup.Provider> registries;
 
     public DCPRecipesProvider(DataGenerator generatorIn, Supplier<List<Block>> blocksToProcess, CompletableFuture<HolderLookup.Provider> registries) {
         super(generatorIn.getPackOutput(), registries);
         this.blocksToProcess = blocksToProcess;
-        this.registries = registries;
     }
 
     @Override
-    public void buildRecipes(RecipeOutput consumer) {
+    protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
+        return new DCPRecipes(registries, output);
+    }
+
+    @Override
+    public String getName() {
+        return "Recipes";
+    }
+
+    private static class DCPRecipes extends RecipeProvider {
+
+        protected DCPRecipes(HolderLookup.Provider registries, RecipeOutput output) {
+            super(registries, output);
+        }
+
+    @Override
+    protected void buildRecipes() {
+        RecipeOutput consumer = this.output;
         TitaniumShapedRecipeBuilder.shapedRecipe(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.block().get())
                 .pattern("DRB")
                 .pattern("RCB")
@@ -78,5 +93,6 @@ public class DCPRecipesProvider extends RecipeProvider {
                 .define('I', Tags.Items.STORAGE_BLOCKS_IRON)
                 .define('B', DCPContent.Items.BEAM.get())
                 .save(consumer);
+    }
     }
 }
