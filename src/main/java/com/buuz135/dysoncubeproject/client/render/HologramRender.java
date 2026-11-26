@@ -2,12 +2,10 @@ package com.buuz135.dysoncubeproject.client.render;
 
 import com.buuz135.dysoncubeproject.block.DefaultMultiblockControllerBlock;
 import com.buuz135.dysoncubeproject.client.DCPRenderTypes;
-import com.buuz135.dysoncubeproject.client.DCPShaders;
 import com.buuz135.dysoncubeproject.multiblock.MultiblockStructure;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -15,11 +13,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 
+/**
+ * Multiblock placement preview, drawn around the targeted block while holding a multiblock controller.
+ * Was a RenderHighlightEvent.Block listener; now the data is extracted in ExtractBlockOutlineRenderStateEvent and drawn
+ * by a CustomBlockOutlineRenderer (which never cancels the vanilla outline).
+ */
 public class HologramRender {
 
-    public static void blockOverlayEvent(RenderHighlightEvent.Block event) {
+    public static void onExtractOutline(ExtractBlockOutlineRenderStateEvent event) {
         Player player = Minecraft.getInstance().player;
         if (player == null) return;
 
@@ -28,12 +31,10 @@ public class HologramRender {
         if (controller == null) controller = getHeldController(player.getOffhandItem());
         if (controller == null) return;
 
-
-        if (!(event.getTarget() instanceof BlockHitResult hit)) return;
+        BlockHitResult hit = event.getHitResult();
         BlockPos anchor = hit.getBlockPos().relative(hit.getDirection());
 
-        Level level = Minecraft.getInstance().level;
-        if (level == null) return;
+        Level level = event.getLevel();
         MultiblockStructure structure = controller.getMultiblockStructure();
         int sizeX = structure.getSizeX();
         int sizeY = structure.getSizeY();
@@ -56,61 +57,33 @@ public class HologramRender {
         double maxY = max.getY() + eps;
         double maxZ = max.getZ() + eps;
 
-        var pose = event.getPoseStack();
-        MultiBufferSource buffer = event.getMultiBufferSource();
-        Vec3 cam = event.getCamera().getPosition();
-        pose.pushPose();
-        pose.translate(-cam.x, -cam.y, -cam.z);
-
         // Hologram color: valid = cyan/teal pulse, invalid = red/orange pulse
         float time = (float) (level.getGameTime() % 2000);
         float s = (float) (0.5 + 0.5 * Math.sin(time * 0.02));
         float r = valid ? (0.2f + 0.3f * (1.0f - s)) : (0.8f + 0.2f * s);
         float g = valid ? (0.9f * s + 0.4f * (1.0f - s)) : (0.2f + 0.2f * (1.0f - s));
         float b = valid ? (0.9f) : (0.1f + 0.2f * (1.0f - s));
-        float a = 0.9f;
 
-        // Draw hologram faces with custom shader (if available)
-        if (DCPShaders.HOLOGRAM != null) {
-            try {
-                var shader = DCPShaders.HOLOGRAM;
-                var uTime = shader.getUniform("uTime");
-                if (uTime != null) uTime.set((level.getGameTime() % 100000) / 20.0f);
-                var uValid = shader.getUniform("uValid");
-                if (uValid != null) uValid.set(valid ? 1.0f : 0.0f);
-            } catch (Throwable ignored) {
-            }
+        int centerX = min.getX() + halfX;
+        int centerY = min.getY();
+        int centerZ = min.getZ() + halfZ;
 
-            VertexConsumer quad = buffer.getBuffer(DCPRenderTypes.hologram());
+        event.addCustomRenderer((outlineState, bufferSource, pose, translucentPass, levelRenderState) -> {
+            // Called once after translucent features and once after translucent terrain: draw once, in the later pass
+            if (!translucentPass) return false;
+            Vec3 cam = levelRenderState.cameraRenderState.pos;
+            pose.pushPose();
+            pose.translate(-cam.x, -cam.y, -cam.z);
+
+            // Draw hologram faces with custom shader
+            VertexConsumer quad = bufferSource.getBuffer(DCPRenderTypes.HOLOGRAM);
             float faceAlpha = 0.85f; // base alpha; shader modulates further
             // Slight inset to avoid z-fighting with world blocks
             double inset = 0.0025;
-            // Set camera uniform for world-space effects
-            try {
-                var shader = DCPShaders.HOLOGRAM;
-                var uCam = shader.getUniform("uCamPos");
-                if (uCam != null) {
-                    var c = event.getCamera().getPosition();
-                    // Attempt 3-float setter; if not available, fall back to 4-float
-                    try {
-                        uCam.set((float) c.x, (float) c.y, (float) c.z);
-                    } catch (Throwable t) {
-                        try {
-                            uCam.set((float) c.x, (float) c.y, (float) c.z, 1.0f);
-                        } catch (Throwable ignored2) {
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
+            float validParam = valid ? 1.0f : 0.0f;
 
+            drawBoxFaces(pose, quad, validParam, minX + inset, minY + inset + 0.001, minZ + inset, maxX - inset, maxY - inset, maxZ - inset, r, g, b, faceAlpha);
 
-            drawBoxFaces(event.getPoseStack(), quad, minX + inset, minY + inset + 0.001, minZ + inset, maxX - inset, maxY - inset, maxZ - inset, r, g, b, faceAlpha);
-
-
-            int centerX = min.getX() + halfX;
-            int centerY = min.getY();
-            int centerZ = min.getZ() + halfZ;
             double cMinX = centerX + 0.002;
             double cMinY = centerY + 0.002;
             double cMinZ = centerZ + 0.002;
@@ -121,11 +94,13 @@ public class HologramRender {
             float hg = valid ? 1.0f : 0.35f;
             float hb = valid ? 1.0f : 0.25f;
             float ha = 0.95f;
-            drawBoxFaces(event.getPoseStack(), quad, cMinX, cMinY, cMinZ, cMaxX, cMaxY, cMaxZ, hr, hg, hb, ha);
-            return;
-        }
+            drawBoxFaces(pose, quad, validParam, cMinX, cMinY, cMinZ, cMaxX, cMaxY, cMaxZ, hr, hg, hb, ha);
 
-        pose.popPose();
+            bufferSource.endBatch(DCPRenderTypes.HOLOGRAM);
+            pose.popPose();
+            // Never suppress the vanilla outline
+            return false;
+        });
     }
 
 
@@ -137,44 +112,40 @@ public class HologramRender {
         return null;
     }
 
-    private static void drawBoxFaces(PoseStack pose, VertexConsumer vc, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, float r, float g, float b, float a) {
+    private static void drawBoxFaces(PoseStack pose, VertexConsumer vc, float valid, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, float r, float g, float b, float a) {
         // Bottom (y = minY)
-        emit(vc, pose, (float) minX, (float) minY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) minY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) minY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) minX, (float) minY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) minY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) minY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) minY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) minY, (float) maxZ, r, g, b, a);
         // Top (y = maxY)
-        emit(vc, pose, (float) minX, (float) maxY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) minX, (float) maxY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) maxY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) maxY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) maxY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) maxY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) maxY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) maxY, (float) minZ, r, g, b, a);
         // North (z = minZ)
-        emit(vc, pose, (float) minX, (float) minY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) minX, (float) maxY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) maxY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) minY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) minY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) maxY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) maxY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) minY, (float) minZ, r, g, b, a);
         // South (z = maxZ)
-        emit(vc, pose, (float) minX, (float) minY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) minY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) maxY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) minX, (float) maxY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) minY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) minY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) maxY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) maxY, (float) maxZ, r, g, b, a);
         // West (x = minX)
-        emit(vc, pose, (float) minX, (float) minY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) minX, (float) minY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) minX, (float) maxY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) minX, (float) maxY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) minY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) minY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) maxY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) minX, (float) maxY, (float) minZ, r, g, b, a);
         // East (x = maxX)
-        emit(vc, pose, (float) maxX, (float) minY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) maxY, (float) minZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) maxY, (float) maxZ, r, g, b, a);
-        emit(vc, pose, (float) maxX, (float) minY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) minY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) maxY, (float) minZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) maxY, (float) maxZ, r, g, b, a);
+        emit(vc, pose, valid, (float) maxX, (float) minY, (float) maxZ, r, g, b, a);
     }
 
-    private static void emit(VertexConsumer vc, PoseStack pose, float x, float y, float z, float r, float g, float b, float a) {
-        // Manually transform by the current pose since VertexConsumer may not accept matrix directly in this version
-        org.joml.Matrix4f m = pose.last().pose();
-        org.joml.Vector4f v = new org.joml.Vector4f(x, y, z, 1.0f);
-        v.mul(m);
-        vc.addVertex(v.x, v.y, v.z).setColor(r, g, b, a);
+    private static void emit(VertexConsumer vc, PoseStack pose, float valid, float x, float y, float z, float r, float g, float b, float a) {
+        vc.addVertex(pose.last(), x, y, z).setUv(valid, 0).setColor(r, g, b, a);
     }
 }
