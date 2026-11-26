@@ -54,7 +54,18 @@ public final class DCPIrisCompat {
             // Textured sky program; POSITION_TEX_COLOR gives the perfect SKY_TEXTURED_COLOR match.
             assign.invoke(DCPRenderPipelines.HOLO_HEX_SKY_IRIS, enumValue(programClass, "SKY_TEXTURED"));
             usable = true;
-            LOGGER.info("Iris compat applied (sky overlay assigned to SKY_TEXTURED)");
+            // World effects (block entities): POSITION_TEX_COLOR matches TEXTURED_COLOR perfectly. Other translucent/beam/entity
+            // programs use different vertex layouts and would garble our buffers.
+            Object textured = enumValue(programClass, "TEXTURED");
+            for (RenderPipeline pipeline : new RenderPipeline[]{DCPRenderPipelines.HOLOGRAM, DCPRenderPipelines.HOLO_HEX,
+                    DCPRenderPipelines.RAIL_BEAM, DCPRenderPipelines.RAIL_ELECTRIC}) {
+                try {
+                    assign.invoke(pipeline, textured);
+                } catch (Throwable t) {
+                    disableWorld(pipeline, t);
+                }
+            }
+            LOGGER.info("Iris compat applied (sky overlay -> SKY_TEXTURED, world effects -> TEXTURED)");
         } catch (Throwable t) {
             disable(t);
         }
@@ -85,6 +96,13 @@ public final class DCPIrisCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object enumValue(Class<?> enumClass, String name) {
         return Enum.valueOf((Class) enumClass, name);
+    }
+
+    private static void disableWorld(RenderPipeline pipeline, Throwable t) {
+        if (!warned) {
+            warned = true;
+            LOGGER.warn("Failed to assign {} to an Iris program ({})", pipeline.getLocation(), t.toString());
+        }
     }
 
     private static void disable(Throwable t) {

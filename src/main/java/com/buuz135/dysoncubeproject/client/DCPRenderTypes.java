@@ -29,6 +29,9 @@ public class DCPRenderTypes {
     public static final RenderType RAIL_ELECTRIC = create("dysoncubeproject_rail_electric_lines", DCPRenderPipelines.RAIL_ELECTRIC);
 
     private static RenderType create(String name, RenderPipeline pipeline) {
-        return RenderType.create(name, RenderSetup.builder(pipeline).sortOnUpload().createRenderSetup());
+        var setup = RenderSetup.builder(pipeline);
+        // Matches the Sampler0 added to the pipelines when Iris is installed (see DCPRenderPipelines#translucent)
+        if (DCPIrisCompat.isIrisLoaded()) setup = setup.withTexture("Sampler0", Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, "textures/misc/white.png"));
+        return RenderType.create(name, setup.sortOnUpload().createRenderSetup());
     }
 }
