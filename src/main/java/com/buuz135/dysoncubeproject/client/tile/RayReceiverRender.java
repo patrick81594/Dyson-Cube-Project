@@ -1,5 +1,6 @@
 package com.buuz135.dysoncubeproject.client.tile;
 
+import com.buuz135.dysoncubeproject.client.DCPIrisCompat;
 import com.buuz135.dysoncubeproject.block.RayReceiverControllerBlock;
 import com.buuz135.dysoncubeproject.block.tile.RayReceiverBlockEntity;
 import com.buuz135.dysoncubeproject.client.DCPExtraModels;
@@ -135,9 +136,15 @@ public class RayReceiverRender implements BlockEntityRenderer<RayReceiverBlockEn
         poseStack.popPose();
 
         float r = 0.5f, g = 0.9f, b = 0.9f;
+        // Under an Iris shader pack our hex GLSL is replaced by the pack's flat textured program, so the 0.85 alpha became an
+        // almost opaque, flickering panel (seen in game). Shader path only: light tint, lifted slightly off the dish surface.
+        boolean shaderPack = DCPIrisCompat.shaderPackActive();
+        float topAlpha = shaderPack ? 0.35f : 0.85f;
+        float sideAlpha = shaderPack ? 0.15f : 0.25f;
+        double topY = shaderPack ? 0.305 : 0.3;
         collector.submitCustomGeometry(poseStack, DCPRenderTypes.HOLO_HEX, (pose, quad) -> {
-            drawBoxTopFace(pose, quad, -1, 0, -1, 2, 0.3, 2, r, g, b, 0.85f);
-            drawBoxSideFace(pose, quad, 0.2499, 0.5, 0.2499, 0.751, 1.75, 0.751, r, g, b, 0.25f);
+            drawBoxTopFace(pose, quad, -1, 0, -1, 2, topY, 2, r, g, b, topAlpha);
+            drawBoxSideFace(pose, quad, 0.2499, 0.5, 0.2499, 0.751, 1.75, 0.751, r, g, b, sideAlpha);
         });
 
         poseStack.popPose();
