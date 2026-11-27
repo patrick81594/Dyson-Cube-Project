@@ -175,6 +175,8 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
 - Cause: Titanium 26.1.2's BasicScreenAddon#isMouseOver takes screen coordinates and subtracts leftPos/topPos itself (1.21's
   compared GUI-relative values). Our buttons still subtracted the GUI origin first, so the hit test never matched. Tooltips
   worked because Titanium calls isMouseOver with screen coordinates.
-- Fix: call isMouseOver(mouseX, mouseY) in both button addons. Build green; in-game confirmation pending.
+- Fix: call isMouseOver(mouseX, mouseY) in both button addons. Build green. Confirmed on the multiplayer server through saved data: Subscribe adds the entry, Unsubscribe removes it.
 - Lesson: a method that keeps its signature can still change its contract, and the compiler will not tell you. Test every button,
   and when an action has no visible effect, check the server-side state it should change.
+- Upstream behaviour left alone: publishAdvancements only loops over `subscribedPlayers`, so a player on the default (personal)
+  sphere gets no sphere-progress advancements until they press Subscribe once, although the sphere used is the same.
