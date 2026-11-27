@@ -180,3 +180,4 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
   and when an action has no visible effect, check the server-side state it should change.
 - Upstream behaviour left alone: publishAdvancements only loops over `subscribedPlayers`, so a player on the default (personal)
   sphere gets no sphere-progress advancements until they press Subscribe once, although the sphere used is the same.
+- Sphere-progress advancements confirmed in game (awarded after the first successful Subscribe).
