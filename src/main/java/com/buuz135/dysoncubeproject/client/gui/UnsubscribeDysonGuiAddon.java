@@ -18,7 +18,6 @@ import java.util.List;
  */
 public class UnsubscribeDysonGuiAddon extends BasicScreenAddon {
 
-    private int guiX, guiY;
 
     public UnsubscribeDysonGuiAddon(int posX, int posY) {
         super(posX, posY);
@@ -45,8 +44,6 @@ public class UnsubscribeDysonGuiAddon extends BasicScreenAddon {
         int x = guiX + getPosX();
         int y = guiY + getPosY();
         AssetUtil.drawAsset(guiGraphics, screen, assets.getAsset(AssetTypes.BUTTON_SIDENESS_PUSH), x, y);
-        this.guiX = guiX;
-        this.guiY = guiY;
     }
 
     @Override
@@ -61,7 +58,8 @@ public class UnsubscribeDysonGuiAddon extends BasicScreenAddon {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (isMouseOver(mouseX - this.guiX, mouseY - this.guiY)) {
+        // 26.1.2 port: Titanium's isMouseOver takes screen coordinates and subtracts the GUI position itself
+        if (isMouseOver(mouseX, mouseY)) {
             DysonCubeProject.NETWORK.sendToServer(new ClientSubscribeSphereMessage("-"));
             return true;
         }
