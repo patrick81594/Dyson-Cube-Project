@@ -164,3 +164,17 @@ and `TREE` (default `wt-26.1.2`). Source of the helper: `C:\Users\Patrick\dev\Dy
   rotation chain could not be verified from Iris bytecode).
 - Lesson: under Iris, a mod's custom GLSL is replaced by the pack's program — tune vertex colour/alpha for that path separately,
   and judge it with screenshots taken in bursts (F2 several times) to spot frame-to-frame flicker.
+
+## Step 12 — Save/load and multiplayer tests; subscribe buttons never worked (commit 4280344)
+- Save/load confirmed in game. Multiplayer on the Docker server: Patrick's other tests passed.
+- First join was rejected ("Incompatible client! Please use NeoForge 26.1.2.126"). The client log's channel list showed the real
+  cause: two client-side extra mods (Applied Enhancements, Applied Crafting Extras) were missing on the server. Lesson: read the
+  ModMismatchDisconnectedScreen "Channel [...] failed to connect" lines, not the headline.
+- Subscribe/unsubscribe had no visible effect with one player, so it was checked in the saved data: after Subscribe + /save-all,
+  `subscribedPlayers` in dyson_sphere_progress.dat was still empty.
+- Cause: Titanium 26.1.2's BasicScreenAddon#isMouseOver takes screen coordinates and subtracts leftPos/topPos itself (1.21's
+  compared GUI-relative values). Our buttons still subtracted the GUI origin first, so the hit test never matched. Tooltips
+  worked because Titanium calls isMouseOver with screen coordinates.
+- Fix: call isMouseOver(mouseX, mouseY) in both button addons. Build green; in-game confirmation pending.
+- Lesson: a method that keeps its signature can still change its contract, and the compiler will not tell you. Test every button,
+  and when an action has no visible effect, check the server-side state it should change.
